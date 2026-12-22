@@ -7,6 +7,8 @@ on:
 jobs:
   builds:
     runs-on: windows-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout Code
@@ -30,7 +32,7 @@ jobs:
         run: dotnet restore
 
       - name: Build
-        run: dotnet build --configuration Release --no-restore 
+        run: dotnet build --configuration Release --no-restore "-p:Version=${{ steps.gitversion.outputs.majorMinorPatch }}" "-p:AssemblyVersion=${{ steps.gitversion.outputs.assemblySemVer }}" "-p:FileVersion=${{ steps.gitversion.outputs.assemblySemFileVer }}" "-p:InformationalVersion=${{ steps.gitversion.outputs.informationalVersion }}"
 
       - name: Build mod file
         run: |
@@ -48,3 +50,16 @@ jobs:
             -F "filedata=@mod.zip" \
             -F "version=${{ steps.gitversion.outputs.semVer }}" \
             -F "changelog=<changelog.txt"
+
+      - name: Create GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${{ steps.gitversion.outputs.semVer }}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" mod.zip \
+              --target "${{ github.sha }}" \
+              --title "$TAG" \
+              --notes-file changelog.txt
+          fi
