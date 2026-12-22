@@ -1,5 +1,4 @@
 mode: Mainline
-next-version: 1.0.10
 branches:
   master:
     regex: (^main$|^origin\/main$)
